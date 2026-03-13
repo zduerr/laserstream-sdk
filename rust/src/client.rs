@@ -220,7 +220,7 @@ pub fn subscribe(
                                         }
                                         Err(status) => {
                                             // Yield the error to consumer AND continue with reconnection
-                                            warn!(error = %status, "Stream error, will reconnect after 5s delay");
+                                            warn!(endpoint = %config.endpoint, error = %status, "Stream error, will reconnect after 5s delay");
                                             yield Err(LaserstreamError::Status(status.clone()));
                                             break;
                                         }
@@ -249,11 +249,11 @@ pub fn subscribe(
                     reconnect_attempts += 1;
 
                     // Log error internally but don't yield to consumer until max attempts exhausted
-                    error!(error = %err, attempt = reconnect_attempts, max_attempts = effective_max_attempts, "Connection failed, will retry after 5s delay");
+                    error!(endpoint = %config.endpoint, error = %err, attempt = reconnect_attempts, max_attempts = effective_max_attempts, "Connection failed, will retry after 5s delay");
 
                     // Check if exceeded max reconnect attempts
                     if reconnect_attempts >= effective_max_attempts {
-                        error!(attempts = effective_max_attempts, "Max reconnection attempts reached");
+                        error!(endpoint = %config.endpoint, attempts = effective_max_attempts, "Max reconnection attempts reached");
                         // Only report error to consumer after exhausting all retries
                         yield Err(LaserstreamError::MaxReconnectAttempts(Status::cancelled(
                             format!("Connection failed after {} attempts", effective_max_attempts)
@@ -397,7 +397,7 @@ pub fn subscribe_preprocessed(
                         match result {
                             Ok(update) => yield Ok(update),
                             Err(e) => {
-                                warn!(error = %e, "Stream error received");
+                                warn!(endpoint = %config.endpoint, error = %e, "Stream error received");
                                 break;
                             }
                         }
@@ -405,10 +405,10 @@ pub fn subscribe_preprocessed(
                 }
                 Err(err) => {
                     reconnect_attempts += 1;
-                    error!(error = %err, attempt = reconnect_attempts, max_attempts = effective_max_attempts, "Connection failed, will retry after 5s delay");
+                    error!(endpoint = %config.endpoint, error = %err, attempt = reconnect_attempts, max_attempts = effective_max_attempts, "Connection failed, will retry after 5s delay");
 
                     if reconnect_attempts >= effective_max_attempts {
-                        error!(attempts = effective_max_attempts, "Max reconnection attempts reached");
+                        error!(endpoint = %config.endpoint, attempts = effective_max_attempts, "Max reconnection attempts reached");
                         yield Err(LaserstreamError::MaxReconnectAttempts(Status::cancelled(
                             format!("Connection failed after {} attempts", effective_max_attempts)
                         )));
